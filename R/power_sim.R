@@ -91,7 +91,8 @@
 #'     center = TRUE,
 #'     n_increment = 5,
 #'     n_start = 100,
-#'     #The parameters below are defined here to ensure low runtime of the example. Adapt these parameters!
+#'     # The parameters defined in this example are to ensure low runtime.
+#'     # Adapt these parameters!
 #'     n_sims = 10,
 #'     max_simulation_steps = 1,
 #'     parallel_plan = "sequential"
@@ -201,7 +202,7 @@ power_sim <- function(
   }
 
   missing_vars <- setdiff(all_needed_vars, all_defined_vars)
-  has_random_effects <- length(lme4::findbars(formula)) > 0
+  has_random_effects <- length(reformulas::findbars(formula)) > 0
 
   if (length(missing_vars) > 0) {
     stop(
@@ -325,7 +326,7 @@ power_sim <- function(
     if (!is.null(is_centered_attr)) {
       center <- is_centered_attr
     } else{
-      hasInteraction <- any(grepl(":", attr(stats::terms(nobars(formula)), "term.labels")))
+      hasInteraction <- any(grepl(":", attr(stats::terms(reformulas::nobars(formula)), "term.labels")))
 
       if(hasInteraction){
         stop("Your model contains interaction effects and you manually specified your fixed effects without specifying if the predictors should be centered. Since centering changes the interpretation and power of main effects, PowRPriori cannot safely guess your intent. Please explicitly add 'center = TRUE' (recommended if your weights are effect-coded) or 'center = FALSE' (if your weights use dummy-coding) to your power_sim() call.", call. = FALSE)

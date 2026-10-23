@@ -127,8 +127,10 @@ vignette for a more detailed description of the complete workflow for using this
     center = TRUE,
     n_increment = 5,
     n_start = 100,
-    n_sims = 10, # Use low n_sims for quick examples
-    max_simulation_steps = 1, # Used here for a quick example as well
+    # The parameters defined in this example are to ensure low runtime.
+    # Adapt these parameters!
+    n_sims = 10,
+    max_simulation_steps = 1,
     parallel_plan = "sequential"
   )
 

@@ -135,8 +135,10 @@ plot_sim_model(
     center = TRUE,
     n_start = 100,
     n_increment = 5,
-    n_sims = 10, # Using a smaller n_sims for a quick example
-    max_simulation_steps = 1, # Using this for a quick example as well
+    # The parameters defined in this example are to ensure low runtime.
+    # Adapt these parameters!
+    n_sims = 10,
+    max_simulation_steps = 1,
     parallel_plan = "sequential"
   )
 

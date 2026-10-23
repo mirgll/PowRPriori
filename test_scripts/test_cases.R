@@ -569,4 +569,48 @@ re_lm <- list(sd_resid = 1)
 
 plot_sim_model()
 
+# Test for 3-way interaction EMA model
+formula.DERS.CTQ <- ders ~ measurement*eg_slope*ctq + (1|subject)
 
+eg.design.DERS.CTQ <- define_design(
+  sample_size = list(subject = 40),
+  within = list(
+    measurement = c(0, 0.5, 1)
+  ),
+  between = list(
+    eg_slope = list(mean = 0, sd = 1),
+    ctq = list(mean = 0, sd = 1)
+  )
+)
+
+eg.DERS.CTQ.fixed_effects <- list(
+  `(Intercept)` = 0,
+  measurement = -0.15,
+  `eg_slope` = -0.2,
+  ctq = 0.25,
+  `measurement:eg_slope` = -0.2,
+  `measurement:ctq` = 0.15,
+  `eg_slope:ctq` = 0.05,
+  `measurement:eg_slope:ctq` = 0.15
+)
+
+eg.DERS.CTQ.random_effects <- list(
+  subject = list(
+    `(Intercept)` = 0.8
+  ),
+  sd_resid = 0.6
+)
+
+eg.DERS.pwr <- power_sim(formula = formula.DERS.CTQ,
+                         design = eg.design.DERS.CTQ,
+                         test_parameter = "measurement:eg_slope:ctq",
+                         fixed_effects = eg.DERS.CTQ.fixed_effects,
+                         random_effects = eg.DERS.CTQ.random_effects,
+                         center = T,
+                         power_crit = 0.8,
+                         alpha = .05,
+                         n_increment = 10,
+                         n_start = 40,
+                         n_sims = 1000,
+                         parallel_plan = "sequential"
+)
