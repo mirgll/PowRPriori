@@ -625,12 +625,10 @@ summary.PowRPriori <- function(object, ...) {
 
   if(object$critical_model_issues) {
     cat(
-      "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n",
       "!!! CAUTION: The simulation was automatically canceled     !!!\n",
       "!!!          due to modelling issues.                      !!!\n",
       "!!! The following results are incomplete and unreliable.   !!!\n",
-      "!!! They are solely presented to support diagnostics.      !!!\n",
-      "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\n"
+      "!!! They are solely presented to support diagnostics.      !!!\n\n"
     )
   }
 
@@ -638,8 +636,72 @@ summary.PowRPriori <- function(object, ...) {
   cat(paste("Family:", object$family, "\n"))
   cat("Formula:", deparse(object$formula), "\n\n")
 
-  cat("\nPower Table:\n")
-  print(object$power_table)
+  pt <- object$power_table
+  n_col <- names(pt)[1]
+  test_params <- sub("^power_", "", grep("^power_", names(pt), value = TRUE))
+
+  cat("Power Table:\n\n")
+
+  if (!is.null(pt) && nrow(pt) > 0 && length(test_params) > 0) {
+    power_rows <- lapply(seq_len(nrow(pt)), function(r) {
+      n_val <- pt[[n_col]][r]
+
+      param_rows <- lapply(test_params, function(p) {
+        pow_val <- pt[[paste0("power_", p)]][r]
+        ci_low_col <- paste0("ci_lower_", p)
+        ci_high_col <- paste0("ci_upper_", p)
+
+        ci_low <- if (ci_low_col %in% names(pt)) pmax(0, pt[[ci_low_col]][r]) else NA_real_
+        ci_high <- if (ci_high_col %in% names(pt)) pmin(1, pt[[ci_high_col]][r]) else NA_real_
+
+        pow_str <- ifelse(is.na(pow_val), "NA", sprintf("%.3f", pow_val))
+        ci_str <- ifelse(
+          is.na(ci_low) | is.na(ci_high),
+          "NA",
+          sprintf("[%.3f, %.3f]", ci_low, ci_high)
+        )
+
+        row_df <- data.frame(
+          N = n_val,
+          Parameter = p,
+          Power = pow_str,
+          CI = ci_str,
+          stringsAsFactors = FALSE,
+          check.names = FALSE
+        )
+        names(row_df)[c(1, 4)] <- c(n_col, "95% CI")
+        row_df
+      })
+
+      do.call(rbind, param_rows)
+    })
+
+    power_df <- do.call(rbind, power_rows)
+    print(power_df, row.names = FALSE)
+
+
+  } else {
+    print(pt, row.names = FALSE)
+  }
+
+  #Model Issue Diagnostics
+
+  diag_map <- c(
+    n_singular = "Singular",
+    n_convergence = "Convergence",
+    n_identifiable = "Unidentifiable",
+    n_other_warnings = "Warnings"
+  )
+  present_diags <- intersect(names(diag_map), names(pt))
+
+  if (!is.null(pt) && nrow(pt) > 0 && length(present_diags) > 0) {
+    cat("\nModel Issue Counts:\n\n")
+    diag_df <- pt[, c(n_col, present_diags), drop = FALSE]
+    names(diag_df)[-1] <- unname(diag_map[present_diags])
+    print(diag_df, row.names = FALSE)
+  }
+
+
 
   cat("\n--- Parameter Recovery (Fixed Effects) ---\n")
 
