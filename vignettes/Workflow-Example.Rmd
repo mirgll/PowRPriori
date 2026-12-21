@@ -338,7 +338,8 @@ plot_sim_model(plot_formula,
                type="data", 
                design = plot_design, 
                fixed_effects = plot_fixed_effects, 
-               random_effects = plot_random_effects)
+               random_effects = plot_random_effects,
+               center = FALSE)
 ```
 
 

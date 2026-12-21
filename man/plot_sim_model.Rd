@@ -12,6 +12,8 @@ plot_sim_model(
   design,
   fixed_effects,
   random_effects,
+  icc_specs,
+  overall_variance,
   family,
   center,
   n,
@@ -28,7 +30,9 @@ plot_sim_model(
   type = "data",
   design,
   fixed_effects,
-  random_effects,
+  random_effects = NULL,
+  icc_specs = NULL,
+  overall_variance = NULL,
   family = "gaussian",
   center = "auto",
   n = NULL,
@@ -46,6 +50,8 @@ plot_sim_model(
   design = NULL,
   fixed_effects = NULL,
   random_effects = NULL,
+  icc_specs = NULL,
+  overall_variance = NULL,
   family = NULL,
   center = NULL,
   n = NULL,
@@ -58,7 +64,7 @@ plot_sim_model(
 )
 }
 \arguments{
-\item{object}{The object to base the plot on. Can be either a \code{PowRPriori} object or an \code{lme4}-style formula}
+\item{object}{The object to base the plot on. Can be either a \code{PowRPriori} object or an \code{lme4}-style formula.}
 
 \item{type}{The type of plot to create: \code{"power_curve"} (default) or \code{"data"}
 (to visualize the sample data from the simulation).}
@@ -66,6 +72,12 @@ plot_sim_model(
 \item{design}{A \code{PowRPriori_design} object.}
 
 \item{fixed_effects, random_effects}{Lists of effect parameters.}
+
+\item{icc_specs}{Optional. A named list of Intraclass Correlation Coefficients for
+defining simple random-intercept models. Must be used with \code{overall_variance} and
+cannot be combined with \code{random_effects}.}
+
+\item{overall_variance}{The total variance of the outcome, required when \code{icc_specs} is used.}
 
 \item{family}{The model family. Defaults to \code{"gaussian"}, other possible values are \code{"binomial"} or \code{"poisson"}.}
 
@@ -122,7 +134,8 @@ plot_sim_model(
   y ~ group * time + (1|subject),
   design = design,
   fixed_effects = fixed_effects,
-  random_effects = random_effects
+  random_effects = random_effects,
+  center = TRUE
 )
 \donttest{
 # 2. Plot from PowRPriori object after simulation

@@ -635,7 +635,7 @@ summary.PowRPriori <- function(object, ...) {
   }
 
   cat("--- Power Simulation Results ---\n\n")
-  cat(paste("Family:", object$family))
+  cat(paste("Family:", object$family, "\n"))
   cat("Formula:", deparse(object$formula), "\n\n")
 
   cat("\nPower Table:\n")

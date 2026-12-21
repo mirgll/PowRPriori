@@ -13,33 +13,45 @@ export(get_random_effects_structure)
 export(plot_sim_model)
 export(power_sim)
 importFrom(MASS,mvrnorm)
-importFrom(doFuture,`%dofuture%`)
-importFrom(dplyr,bind_cols)
-importFrom(dplyr,bind_rows)
-importFrom(dplyr,left_join)
-importFrom(dplyr,starts_with)
+importFrom(doFuture,"%dofuture%")
+importFrom(dplyr,
+  bind_cols,
+  bind_rows,
+  left_join,
+  starts_with
+)
 importFrom(foreach,foreach)
 importFrom(future,plan)
-importFrom(lme4,findbars)
-importFrom(lme4,glFormula)
-importFrom(lme4,glmer)
-importFrom(lme4,glmerControl)
-importFrom(lme4,isSingular)
-importFrom(lme4,lmerControl)
-importFrom(lme4,nobars)
+importFrom(lme4,
+  glFormula,
+  glmer,
+  glmerControl,
+  isSingular,
+  lmerControl
+)
 importFrom(lmerTest,lmer)
 importFrom(magrittr,"%>%")
-importFrom(purrr,keep)
-importFrom(purrr,map)
-importFrom(purrr,map_int)
+importFrom(purrr,
+  keep,
+  map,
+  map_int
+)
+importFrom(reformulas,
+  findbars,
+  nobars
+)
 importFrom(rlang,":=")
-importFrom(stats,as.formula)
-importFrom(stats,model.matrix)
-importFrom(stats,na.omit)
-importFrom(stats,rbinom)
-importFrom(stats,rnorm)
-importFrom(stats,rpois)
-importFrom(stats,sd)
-importFrom(stats,setNames)
-importFrom(tidyr,crossing)
-importFrom(tidyr,expand_grid)
+importFrom(stats,
+  as.formula,
+  model.matrix,
+  na.omit,
+  rbinom,
+  rnorm,
+  rpois,
+  sd,
+  setNames
+)
+importFrom(tidyr,
+  crossing,
+  expand_grid
+)

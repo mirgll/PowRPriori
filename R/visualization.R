@@ -15,12 +15,16 @@
 #' or the `design` object.
 #'
 #'
-#' @param object The object to base the plot on. Can be either a `PowRPriori` object or an `lme4`-style formula
+#' @param object The object to base the plot on. Can be either a `PowRPriori` object or an `lme4`-style formula.
 #' @param ... Additional arguments (not used).
 #' @param type The type of plot to create. For `PowRPriori` objects, can be
 #'   `"power_curve"` or `"data"`. For `lme4`-style formulas, only `"data"` is available.
 #' @param design A `PowRPriori_design` object.
 #' @param fixed_effects,random_effects Lists of effect parameters.
+#' @param icc_specs Optional. A named list of Intraclass Correlation Coefficients for
+#'   defining simple random-intercept models. Must be used with `overall_variance` and
+#'   cannot be combined with `random_effects`.
+#' @param overall_variance The total variance of the outcome, required when `icc_specs` is used.
 #' @param family The model family. Defaults to `"gaussian"`, other possible values are `"binomial"` or `"poisson"`.
 #' @param center Controls if centering is applied to the predictors prior to plotting. Defaults to `"auto"`.
 #' @param n The sample size to simulate.
@@ -54,7 +58,8 @@
 #'   y ~ group * time + (1|subject),
 #'   design = design,
 #'   fixed_effects = fixed_effects,
-#'   random_effects = random_effects
+#'   random_effects = random_effects,
+#'   center = TRUE
 #' )
 #' \donttest{
 #' # 2. Plot from PowRPriori object after simulation
@@ -80,7 +85,8 @@
 #'   # Plot sample data with automated aesthetics extraction
 #'   plot_sim_model(power_results, type = "data")
 #'}
-plot_sim_model <- function(object, type, design, fixed_effects, random_effects, family,
+plot_sim_model <- function(object, type, design, fixed_effects, random_effects,
+                           icc_specs, overall_variance, family,
                            center, n, x_var, group_var, color_var, facet_var,
                            n_data_points, ...) {
   UseMethod("plot_sim_model")
@@ -90,11 +96,58 @@ plot_sim_model <- function(object, type, design, fixed_effects, random_effects, 
 #'
 #' @rdname plot_sim_model
 #' @export
-plot_sim_model.formula <- function(object, type = "data", design, fixed_effects, random_effects, family = "gaussian",
+plot_sim_model.formula <- function(object, type = "data", design, fixed_effects,
+                                   random_effects = NULL, icc_specs = NULL,
+                                   overall_variance = NULL, family = "gaussian",
                                    center = "auto", n = NULL, x_var = NULL, group_var = NULL,
                                    color_var = NULL, facet_var = NULL,
                                    n_data_points = 10, ...) {
   if(type == "data"){
+
+    has_re <- !is.null(random_effects)
+    has_icc <- !is.null(icc_specs) || !is.null(overall_variance)
+
+    if (has_re && has_icc) {
+      stop(
+        "Cannot specify both 'random_effects' and 'icc_specs'/'overall_variance'. ",
+        "Please provide either 'random_effects' OR both 'icc_specs' and 'overall_variance'.",
+        call. = FALSE
+      )
+    }
+
+    if (has_icc) {
+      if (is.null(icc_specs) || is.null(overall_variance)) {
+        stop("When using 'icc_specs', 'overall_variance' must also be supplied (and vice versa).", call. = FALSE)
+      }
+      if (!identical(family, "gaussian")) {
+        stop("Definition of random effects via ICCs is only supported for family = 'gaussian'.", call. = FALSE)
+      }
+
+      expected_re <- get_random_effects_structure(object, design)
+      for (group in names(icc_specs)) {
+        if (length(expected_re[[group]]) > 1) {
+          stop(paste0(
+            "Random slopes specified for factor: '", group, "'.\n",
+            "Definition of random effects via ICCs is only possible for random intercept models.\n",
+            "Please use 'random_effects' parameter to properly define all random effects."
+          ), call. = FALSE)
+        }
+      }
+
+      re_variances <- lapply(icc_specs, function(icc) icc * overall_variance)
+      var_resid <- overall_variance - sum(unlist(re_variances))
+      if (var_resid < 0) {
+        stop("Negative residual variance. Did you specify a sum of ICCs > 1?", call. = FALSE)
+      }
+
+      random_effects <- list()
+      for (group_name in names(re_variances)) {
+        random_effects[[group_name]] <- list(
+          `(Intercept)` = sqrt(re_variances[[group_name]])
+        )
+      }
+      random_effects$sd_resid <- sqrt(var_resid)
+    }
 
     temp_design <- design
 
@@ -107,27 +160,22 @@ plot_sim_model.formula <- function(object, type = "data", design, fixed_effects,
 
     if (identical(center, "auto")) {
       is_centered_attr <- attr(fixed_effects, "is_centered")
+
       if (!is.null(is_centered_attr)) {
         center <- is_centered_attr
       } else {
-        center <- FALSE
-      }
-    }
-
-    if (identical(center, "auto")) {
-      is_centered_attr <- attr(fixed_effects, "is_centered")
-
-      if (!is.null(is_centered_attr)) {
-        center <- is_centered_attr
-      } else{
         hasInteraction <- any(grepl(":", attr(stats::terms(reformulas::nobars(object)), "term.labels")))
 
-        if(hasInteraction){
-          stop("Your model contains interaction effects and you manually specified your fixed effects without specifying if the predictors should be centered. Since centering changes the interpretation and power of main effects, PowRPriori cannot safely guess your intent. Please explicitly add 'center = TRUE' (recommended if your weights are effect-coded) or 'center = FALSE' (if your weights use dummy-coding) to your power_sim() call.", call. = FALSE)
+        if (hasInteraction) {
+          stop("Your model contains interaction effects and you manually specified your fixed effects without specifying if the predictors should be centered. Since centering changes the interpretation and power of main effects, PowRPriori cannot safely guess your intent. Please explicitly add 'center = TRUE' (recommended if your weights are effect-coded) or 'center = FALSE' (if your weights use dummy-coding) to your plot_sim_model() call.", call. = FALSE)
         } else {
           center <- FALSE
         }
       }
+    }
+
+    if (center) {
+      sim_data <- .center_predictors(sim_data, object, subject_id_col = ".PowR_id")
     }
 
     sim_data <- .simulate_outcome(sim_data, formula = object, fixed_effects = fixed_effects,
@@ -151,7 +199,8 @@ plot_sim_model.formula <- function(object, type = "data", design, fixed_effects,
 #' @rdname plot_sim_model
 #' @export
 plot_sim_model.PowRPriori <- function(object, type = "power_curve", design = NULL, fixed_effects = NULL,
-                                      random_effects = NULL, family = NULL, center = NULL, n = NULL,
+                                      random_effects = NULL, icc_specs = NULL,
+                                      overall_variance = NULL, family = NULL, center = NULL, n = NULL,
                                       x_var = NULL, group_var = NULL,
                                       color_var = NULL, facet_var = NULL,
                                       n_data_points = 10, ...) {
