@@ -521,8 +521,8 @@ print.PowRPriori_re_structure <- function(x, ...){
 #'   Additionally, the output is flagged to instruct `power_sim()` to automatically center the simulated data.
 #'   If set to `FALSE`, the predictors are treated as not centered and no alterations to the contrast coding are applied.
 #' @param family The model family (`"gaussian"`, `"binomial"`, `"poisson"`).
-#'   The outcome values should be means for gaussian, probabilities (0-1) for
-#'   binomial, and non-negative rates/counts for poisson.
+#'   The outcome values should be means for Gaussian, probabilities (0-1) for
+#'   Binomial, and non-negative rates/counts for Poisson.
 #'
 #' @return A named list of coefficients suitable for the `fixed_effects`
 #'   argument in `power_sim()`.
@@ -716,7 +716,11 @@ summary.PowRPriori <- function(object, ...) {
   )
   print(round(recovery_df_fe, 3))
 
-  has_random_effects <- length(reformulas::findbars(object$formula)) > 0
+  re_bars <- reformulas::findbars(object$formula)
+  has_random_effects <- length(re_bars) > 0
+  has_random_slopes <- has_random_effects && any(
+    vapply(re_bars, function(bar) length(all.vars(bar[[2]])) > 0, logical(1))
+  )
   spec <- object$parameters$random_spec
   all_re <- object$all_re_estimates
 
@@ -731,7 +735,7 @@ summary.PowRPriori <- function(object, ...) {
       true_variances <- lapply(spec$icc_specs, function(icc) icc * spec$overall_variance)
       var_resid <- spec$overall_variance - sum(unlist(true_variances))
       true_sds <- c(lapply(true_variances, sqrt), sd_resid = sqrt(var_resid))
-      names(true_sds) <- c(paste0(names(spec$icc_specs), ".SD.(Intercept)"), "sd_resid")
+      names(true_sds) <- c(paste0(names(spec$icc_specs), ".SD.Intercept"), "sd_resid")
 
       recovery_df_sd <- data.frame(
         Parameter = names(true_sds),
@@ -754,7 +758,7 @@ summary.PowRPriori <- function(object, ...) {
             new_name <- paste0(group, ".", p_name)
             true_re_list[[new_name]] <- params[[p_name]]
           } else {
-            new_name <- paste0(group, ".SD.", p_name)
+            new_name <- paste0(group, ".SD.", gsub("[()]", "", p_name))
             true_re_list[[new_name]] <- params[[p_name]]
           }
         }
@@ -783,42 +787,45 @@ summary.PowRPriori <- function(object, ...) {
         print(recovery_df_re)
       }
     }
-    cat("\n\nIntra-Class Correlations (ICC):\n\n")
+    if(!has_random_slopes){
+      cat("\n\nIntra-Class Correlations (ICC):\n\n")
 
-    theoretical_resid_var <- 0
-    if(object$family == "binomial") theoretical_resid_var <- (pi^2)/3
-    if(object$family == "poisson") theoretical_resid_var <- 1 # Vereinfachung, oft wird log(1+1/exp(Intercept)) genommen
+      theoretical_resid_var <- 0
+      if(object$family == "binomial") theoretical_resid_var <- (pi^2)/3
+      if(object$family == "poisson") theoretical_resid_var <- 1 # Vereinfachung, oft wird log(1+1/exp(Intercept)) genommen
 
-    estimated_variances <- ifelse(grepl("\\.SD\\.|^sd_", names(estimated_re)), estimated_re^2, estimated_re)
-    names(estimated_variances) <- names(estimated_re)
-    re_variances <- estimated_variances[grepl("\\.SD\\.Intercept", names(estimated_variances))]
-    total_variance_est <- sum(estimated_variances[grepl("\\.SD\\.", names(estimated_variances))]) +
-      ifelse(object$family == "gaussian", estimated_variances["sd_resid"], theoretical_resid_var)
-    estimated_iccs <- re_variances / total_variance_est
-    names(estimated_iccs) <- sub("\\.SD\\.Intercept", "", names(re_variances))
+      estimated_variances <- ifelse(grepl("\\.SD\\.|^sd_", names(estimated_re)), estimated_re^2, estimated_re)
+      names(estimated_variances) <- names(estimated_re)
+      re_variances <- estimated_variances[grepl("\\.SD\\.Intercept", names(estimated_variances))]
+      total_variance_est <- sum(estimated_variances[grepl("\\.SD\\.", names(estimated_variances))]) +
+        ifelse(object$family == "gaussian", estimated_variances["sd_resid"], theoretical_resid_var)
+      estimated_iccs <- re_variances / total_variance_est
+      names(estimated_iccs) <- sub("\\.SD\\.Intercept", "", names(re_variances))
 
-    if (!is.null(spec$icc_specs)) {
-      true_iccs <- unlist(spec$icc_specs)
-    } else {
-      true_sds <- unlist(spec)[!grepl("cor_", names(unlist(spec)))]
-      true_variances <- true_sds^2
-      true_re_variances <- true_variances[grepl("Intercept", names(true_variances))]
-      true_total_variance <- sum(true_variances) + ifelse(object$family != "gaussian", theoretical_resid_var, 0)
-      true_iccs <- true_re_variances / true_total_variance
-      names(true_iccs) <- sub("\\.Intercept$", "", names(true_re_variances))
+      if (!is.null(spec$icc_specs)) {
+        true_iccs <- unlist(spec$icc_specs)
+      } else {
+        true_sds <- unlist(spec)[!grepl("cor_", names(unlist(spec)))]
+        true_variances <- true_sds^2
+        true_re_variances <- true_variances[grepl("Intercept", names(true_variances))]
+        true_total_variance <- sum(true_variances) + ifelse(object$family != "gaussian", theoretical_resid_var, 0)
+        true_iccs <- true_re_variances / true_total_variance
+        names(true_iccs) <- sub("\\.Intercept$", "", names(true_re_variances))
+      }
+
+      recovery_df_icc <- data.frame(
+        Level = names(estimated_iccs),
+        Implied_True_ICC = true_iccs[names(estimated_iccs)],
+        Avg_Estimated_ICC = estimated_iccs,
+        Bias = estimated_iccs - true_iccs[names(estimated_iccs)],
+        row.names = NULL
+      )
+      numeric_cols_re <- sapply(recovery_df_icc, is.numeric)
+      recovery_df_icc[numeric_cols_re] <- round(recovery_df_icc[numeric_cols_re], 3)
+      print(recovery_df_icc)
+    } else{
+      cat("\nIntra-Class Correlations (ICC): Omitted (not uniquely defined for random-slope models).\n")
     }
-
-    recovery_df_icc <- data.frame(
-      Level = names(estimated_iccs),
-      Implied_True_ICC = true_iccs[names(estimated_iccs)],
-      Avg_Estimated_ICC = estimated_iccs,
-      Bias = estimated_iccs - true_iccs[names(estimated_iccs)],
-      row.names = NULL
-    )
-    numeric_cols_re <- sapply(recovery_df_icc, is.numeric)
-    recovery_df_icc[numeric_cols_re] <- round(recovery_df_icc[numeric_cols_re], 3)
-    print(recovery_df_icc)
-
   } else if (object$family == "gaussian") {
     # ---LM (Linear Model w/o Random Effects) ---
     cat("\n--- Parameter Recovery (Residuals) ---\n")

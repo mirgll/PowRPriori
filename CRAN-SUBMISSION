@@ -1,19 +1,22 @@
-Version: 0.2.1
-Date: 2026-10-23 10:10:06 UTC
-SHA: fatal: detected dubious ownership in repository at 'F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori'
+Version: 0.2.2
+Date: 2026-12-21 12:42:36 UTC
+SHA: fatal: detected dubious ownership in repository at
+            'F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori'
 
-Version: 0.2.1
-Date: 2026-10-23 10:10:06 UTC
-SHA: 'F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori' is on a file system that does not record ownership
+Version: 0.2.2
+Date: 2026-12-21 12:42:36 UTC
+SHA: 'F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori' is on a file system that does not
+            record ownership
 
-Version: 0.2.1
-Date: 2026-10-23 10:10:06 UTC
+Version: 0.2.2
+Date: 2026-12-21 12:42:36 UTC
 SHA: To add an exception for this directory, call:
 
-Version: 0.2.1
-Date: 2026-10-23 10:10:06 UTC
+Version: 0.2.2
+Date: 2026-12-21 12:42:36 UTC
 SHA:
 
-Version: 0.2.1
-Date: 2026-10-23 10:10:06 UTC
-SHA: git config --global --add safe.directory F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori
+Version: 0.2.2
+Date: 2026-12-21 12:42:36 UTC
+SHA: git config --global --add safe.directory
+            F:/_Witten/_Forschung/Projekte/R_package_Poweranalyse/PowRPriori

@@ -1,3 +1,23 @@
+# PowRPriori 0.2.2
+
+This is a smaller update that adds ICC-based random effects support to `plot_sim_model`, improves the readability of `summary` outputs, and fixes several bugs.
+
+## New Features & Parameters
+* Added `icc_specs` and `overall_variance` parameters to `plot_sim_model` (for both `formula` and `PowRPriori` methods), allowing users to visualize simulated data when random effects are specified via ICCs for Gaussian random-intercept models (with `random_effects` now defaulting to `NULL` in `plot_sim_model.formula`)
+* Added input validation in `plot_sim_model` for ICC-based random effect specifications (checking mutual exclusivity with `random_effects`, requiring both `icc_specs` and `overall_variance`, restricting ICC specification to `family = "gaussian"` and random-intercept models, and preventing negative residual variance when the sum of ICCs exceeds 1)
+
+## General improvements
+* Overhauled the console output of `summary.PowRPriori` for better readability:
+  * Reformatted the power table into a structured long format displaying the sample size variable, tested `Parameter`, `Power` (rounded to three decimal places), and `95% CI` (bounded to `[0, 1]`)
+  * Separated model fitting diagnostics (`n_singular`, `n_convergence`, `n_identifiable`, `n_other_warnings`) into a dedicated `Model Issue Counts` table (`Singular`, `Convergence`, `Unidentifiable`, `Warnings`)
+  * Cleaned up formatting of the `CAUTION` banner and fixed a missing line break between the `Family` and `Formula` lines
+* Updated the `plot_sim_model` documentation, examples, and vignette (`Workflow-Example.Rmd`) to reflect the new ICC parameters and explicit `center` argument usage
+
+## Bug fixes
+* Fixed a bug in `plot_sim_model.formula` where predictor centering was never actually applied before simulating outcomes (`.center_predictors` was not called) and a duplicate `center == "auto"` check bypassed the safety check for models with interaction effects and manually specified fixed effects
+* Fixed the error message for interaction centering in `plot_sim_model.formula` to correctly reference `plot_sim_model()` instead of `power_sim()`
+* Regenerated `NAMESPACE` so that `findbars` and `nobars` are now properly imported from `reformulas` instead of `lme4` (completing the `0.2.1` dependency migration)
+
 # PowRPriori 0.2.1
 
 This is a small patch that fixes the warning stemming from the `findbars`, `nobars`, etc. functions having been moved from the `lme4` to the `reformulas` package.

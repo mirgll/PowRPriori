@@ -23,8 +23,8 @@ Additionally, the output is flagged to instruct \code{power_sim()} to automatica
 If set to \code{FALSE}, the predictors are treated as not centered and no alterations to the contrast coding are applied.}
 
 \item{family}{The model family (\code{"gaussian"}, \code{"binomial"}, \code{"poisson"}).
-The outcome values should be means for gaussian, probabilities (0-1) for
-binomial, and non-negative rates/counts for poisson.}
+The outcome values should be means for Gaussian, probabilities (0-1) for
+Binomial, and non-negative rates/counts for Poisson.}
 }
 \value{
 A named list of coefficients suitable for the \code{fixed_effects}
